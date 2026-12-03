@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Рассылка #{{ object.pk }}{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center bg-white">
+        <h4 class="mb-0">Рассылка #{{ object.pk }}</h4>
+        <span class="badge bg-primary fs-6">{{ object.status }}</span>
+    </div>
+    <div class="card-body">
+        <p><strong>Тема письма:</strong> {{ object.message.subject }}</p>
+        <p><strong>Текст письма:</strong><br>{{ object.message.body|linebreaks }}</p>
+        <p><strong>Период активности:</strong> с {{ object.start_time|date:"d.m.Y H:i" }} по {{ object.end_time|date:"d.m.Y H:i" }}</p>
+        <p><strong>Получателей:</strong> {{ object.recipients.count }}</p>
+
+        {% if object.owner == user %}
+            <form method="post" action="{% url 'mailing:mailing_send_now' object.pk %}" class="mt-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success">Запустить отправку сейчас</button>
+                <a href="{% url 'mailing:mailing_list' %}" class="btn btn-outline-secondary">Назад к списку</a>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+<h5>История попыток отправки</h5>
+<div class="card shadow-sm">
+    <table class="table table-sm mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Дата и время</th>
+                <th>Статус</th>
+                <th>Ответ сервера</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for attempt in object.attempts.all %}
+            <tr>
+                <td>{{ attempt.attempt_time|date:"d.m.Y H:i:s" }}</td>
+                <td>
+                    {% if attempt.status == 'Успешно' %}
+                        <span class="text-success fw-semibold">{{ attempt.status }}</span>
+                    {% else %}
+                        <span class="text-danger fw-semibold">{{ attempt.status }}</span>
+                    {% endif %}
+                </td>
+                <td class="small">{{ attempt.server_response }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="text-center text-muted py-3">Попыток отправки еще не было.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
