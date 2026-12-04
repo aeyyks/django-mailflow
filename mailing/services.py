@@ -7,7 +7,7 @@ from .models import Mailing, MailingAttempt, Recipient
 
 
 def send_mailing(mailing: Mailing) -> tuple[bool, str]:
-    """Выполняет отправку писем по требованию и записывает попытки в БД."""
+    """Выполняет отправку писем по требованию и пакетно (batch) записывает попытки в БД."""
     now = timezone.now()
 
     if not mailing.is_active:
@@ -20,6 +20,8 @@ def send_mailing(mailing: Mailing) -> tuple[bool, str]:
     if not recipients.exists():
         return False, "В рассылке не выбраны получатели."
 
+    attempts_batch = []
+
     for recipient in recipients:
         try:
             send_mail(
@@ -29,19 +31,27 @@ def send_mailing(mailing: Mailing) -> tuple[bool, str]:
                 recipient_list=[recipient.email],
                 fail_silently=False,
             )
-            MailingAttempt.objects.create(
-                mailing=mailing,
-                status=MailingAttempt.STATUS_SUCCESS,
-                server_response=f"Письмо успешно отправлено на {recipient.email}",
+            attempts_batch.append(
+                MailingAttempt(
+                    mailing=mailing,
+                    status=MailingAttempt.STATUS_SUCCESS,
+                    server_response=f"Письмо успешно отправлено на {recipient.email}",
+                )
             )
         except (smtplib.SMTPException, Exception) as error:
-            MailingAttempt.objects.create(
-                mailing=mailing,
-                status=MailingAttempt.STATUS_FAILED,
-                server_response=str(error),
+            attempts_batch.append(
+                MailingAttempt(
+                    mailing=mailing,
+                    status=MailingAttempt.STATUS_FAILED,
+                    server_response=str(error),
+                )
             )
 
+    # Пакетное (batch) сохранение всех попыток одним SQL-запросом
+    MailingAttempt.objects.bulk_create(attempts_batch)
+
     return True, "Рассылка успешно выполнена! Подробности в истории попыток."
+
 
 
 def get_cached_recipients_count() -> int:
