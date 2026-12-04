@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение удаления{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body p-4 text-center">
+                <h4 class="text-danger mb-3">Удаление записи</h4>
+                <p>Вы действительно хотите удалить <strong>«{{ object }}»</strong>?</p>
+                <p class="text-muted small">Это действие невозможно отменить.</p>
+                <form method="post" class="d-flex justify-content-center gap-2 mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Да, удалить</button>
+                    <a href="javascript:history.back()" class="btn btn-outline-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
